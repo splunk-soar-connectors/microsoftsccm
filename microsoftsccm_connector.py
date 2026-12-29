@@ -117,19 +117,29 @@ class MicrosoftsccmConnector(BaseConnector):
             shell_id = protocol.open_shell()
         except InvalidCredentialsError as credentials_err:
             self.debug_print(MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err
+            ), resp_output
         except exceptions.SSLError as ssl_err:
             self.debug_print(MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err
+            ), resp_output
         except exceptions.ConnectionError as conn_err:
             self.debug_print(MSSCCM_ERROR_SERVER_CONNECTION, conn_err)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_ERROR_SERVER_CONNECTION, conn_err), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_ERROR_SERVER_CONNECTION, conn_err
+            ), resp_output
         except WinRMTransportError as transport_err:
             self.debug_print(MSSCCM_TRANSPORT_ERROR, transport_err)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_TRANSPORT_ERROR, transport_err), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_TRANSPORT_ERROR, transport_err
+            ), resp_output
         except Exception as e:
             self.debug_print(MSSCCM_EXCEPTION_OCCURRED, e)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, e), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, e
+            ), resp_output
 
         try:
             command_id = protocol.run_command(shell_id, ps_command)
@@ -138,10 +148,14 @@ class MicrosoftsccmConnector(BaseConnector):
             protocol.close_shell(shell_id)
         except Exception as err:
             self.debug_print(MSSCCM_EXCEPTION_OCCURRED, err)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, err), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, err
+            ), resp_output
 
         if status_code:
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, resp_err), resp_output
+            return action_result.set_status(
+                phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, resp_err
+            ), resp_output
 
         return action_result.set_status(phantom.APP_SUCCESS), resp_output
 
@@ -162,8 +176,12 @@ class MicrosoftsccmConnector(BaseConnector):
         device_group_name = self._quote_powershell_literal(param[MSSCCM_PARAM_DEVICE_GROUP_NAME])
 
         # Execute Command
-        command = MSSCCM_DEPLOY_SOFTWARE_PATCHES.format(name=software_patch_name, device_group_name=device_group_name)
-        status, _ = self._execute_ps_command(action_result, self._encode_powershell_command(command))
+        command = MSSCCM_DEPLOY_SOFTWARE_PATCHES.format(
+            name=software_patch_name, device_group_name=device_group_name
+        )
+        status, _ = self._execute_ps_command(
+            action_result, self._encode_powershell_command(command)
+        )
 
         # Something went wrong
         if phantom.is_fail(status):
@@ -205,7 +223,9 @@ class MicrosoftsccmConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Execute Command
-        status, response = self._execute_ps_command(action_result, MSSCCM_GET_SOFTWARE_PATCHES.format(q='\\"'))
+        status, response = self._execute_ps_command(
+            action_result, MSSCCM_GET_SOFTWARE_PATCHES.format(q='\\"')
+        )
 
         # Something went wrong
         if phantom.is_fail(status):
@@ -242,7 +262,9 @@ class MicrosoftsccmConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Execute Command
-        status, response = self._execute_ps_command(action_result, MSSCCM_GET_DEVICE_GROUPS.format(q='\\"'))
+        status, response = self._execute_ps_command(
+            action_result, MSSCCM_GET_DEVICE_GROUPS.format(q='\\"')
+        )
 
         # Something went wrong
         if phantom.is_fail(status):
@@ -306,7 +328,9 @@ class MicrosoftsccmConnector(BaseConnector):
         self._password = config.get(MSSCCM_CONFIG_PASSWORD)
         self._verify_server_cert = config.get(MSSCCM_CONFIG_VERIFY_SSL, True)
         if not self._verify_server_cert:
-            self.debug_print("WARNING: TLS server certificate verification is disabled for this asset.")
+            self.debug_print(
+                "WARNING: TLS server certificate verification is disabled for this asset."
+            )
         self._auth_type = config.get(MSSCCM_CONFIG_AUTH_METHOD, MSSCCM_DEFAULT_AUTH_METHOD)
         self._cert_pem_path = config.get(MSSCCM_CONFIG_CERT_PEM)
         self._cert_key_pem_path = config.get(MSSCCM_CONFIG_CERT_KEY_PEM)
