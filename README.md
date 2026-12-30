@@ -1,7 +1,7 @@
 # Microsoft SCCM
 
 Publisher: Splunk <br>
-Connector Version: 3.1.0 <br>
+Connector Version: 3.1.1 <br>
 Product Vendor: Microsoft <br>
 Product Name: SCCM <br>
 Minimum Product Version: 6.3.0
