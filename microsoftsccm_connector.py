@@ -27,7 +27,7 @@ from winrm.exceptions import InvalidCredentialsError, WinRMTransportError
 from winrm.protocol import Protocol
 
 # Usage of the consts file is recommended
-from microsoftsccm_consts import *
+import microsoftsccm_consts as consts
 
 
 class MicrosoftsccmConnector(BaseConnector):
@@ -41,7 +41,7 @@ class MicrosoftsccmConnector(BaseConnector):
         self._server_url = None
         self._username = None
         self._verify_server_cert = True
-        self._auth_type = MSSCCM_DEFAULT_AUTH_METHOD
+        self._auth_type = consts.MSSCCM_DEFAULT_AUTH_METHOD
         self._cert_pem_path = None
         self._cert_key_pem_path = None
         self._cert_ca_trust_path = None
@@ -57,17 +57,19 @@ class MicrosoftsccmConnector(BaseConnector):
         # Add an action result object to self (BaseConnector) to represent the action for this param
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        self.save_progress(MSSCCM_CONNECTING_ENDPOINT_MSG)
+        self.save_progress(consts.MSSCCM_CONNECTING_ENDPOINT_MSG)
         # Execute power shell command
-        status, _ = self._execute_ps_command(action_result, MSSCCM_PS_COMMAND.format(command="ls"))
+        status, _ = self._execute_ps_command(
+            action_result, consts.MSSCCM_PS_COMMAND.format(command="ls")
+        )
 
         if phantom.is_fail(status):
             self.debug_print(action_result.get_message())
-            self.save_progress(MSSCCM_TEST_CONNECTIVITY_FAIL)
+            self.save_progress(consts.MSSCCM_TEST_CONNECTIVITY_FAIL)
             return action_result.get_status()
 
         # Return success
-        self.save_progress(MSSCCM_TEST_CONNECTIVITY_PASS)
+        self.save_progress(consts.MSSCCM_TEST_CONNECTIVITY_PASS)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _get_fips_enabled(self):
@@ -84,7 +86,7 @@ class MicrosoftsccmConnector(BaseConnector):
         return fips_enabled
 
     def _get_protocol(self):
-        if self._auth_type != MSSCCM_DEFAULT_AUTH_METHOD:
+        if self._auth_type != consts.MSSCCM_DEFAULT_AUTH_METHOD:
             transport = self._auth_type
         else:
             transport = "basic" if self._get_fips_enabled() else "ntlm"
@@ -92,7 +94,7 @@ class MicrosoftsccmConnector(BaseConnector):
         server_cert_validation = "validate" if self._verify_server_cert else "ignore"
 
         return Protocol(
-            endpoint=MSSCCM_SERVER_URL.format(url=self._server_url),
+            endpoint=consts.MSSCCM_SERVER_URL.format(url=self._server_url),
             transport=transport,
             username=self._username,
             password=self._password,
@@ -116,29 +118,29 @@ class MicrosoftsccmConnector(BaseConnector):
         try:
             shell_id = protocol.open_shell()
         except InvalidCredentialsError as credentials_err:
-            self.debug_print(MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err)
+            self.debug_print(consts.MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err)
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err
+                phantom.APP_ERROR, consts.MSSCCM_INVALID_CREDENTIAL_ERROR, credentials_err
             ), resp_output
         except exceptions.SSLError as ssl_err:
-            self.debug_print(MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err)
+            self.debug_print(consts.MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err)
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err
+                phantom.APP_ERROR, consts.MSSCCM_ERROR_BAD_HANDSHAKE, ssl_err
             ), resp_output
         except exceptions.ConnectionError as conn_err:
-            self.debug_print(MSSCCM_ERROR_SERVER_CONNECTION, conn_err)
+            self.debug_print(consts.MSSCCM_ERROR_SERVER_CONNECTION, conn_err)
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_ERROR_SERVER_CONNECTION, conn_err
+                phantom.APP_ERROR, consts.MSSCCM_ERROR_SERVER_CONNECTION, conn_err
             ), resp_output
         except WinRMTransportError as transport_err:
-            self.debug_print(MSSCCM_TRANSPORT_ERROR, transport_err)
+            self.debug_print(consts.MSSCCM_TRANSPORT_ERROR, transport_err)
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_TRANSPORT_ERROR, transport_err
+                phantom.APP_ERROR, consts.MSSCCM_TRANSPORT_ERROR, transport_err
             ), resp_output
         except Exception as e:
-            self.debug_print(MSSCCM_EXCEPTION_OCCURRED, e)
+            self.debug_print(consts.MSSCCM_EXCEPTION_OCCURRED, e)
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, e
+                phantom.APP_ERROR, consts.MSSCCM_EXCEPTION_OCCURRED, e
             ), resp_output
 
         try:
@@ -147,14 +149,14 @@ class MicrosoftsccmConnector(BaseConnector):
             protocol.cleanup_command(shell_id, command_id)
             protocol.close_shell(shell_id)
         except Exception as err:
-            self.debug_print(MSSCCM_EXCEPTION_OCCURRED, err)
+            self.debug_print(consts.MSSCCM_EXCEPTION_OCCURRED, err)
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, err
+                phantom.APP_ERROR, consts.MSSCCM_EXCEPTION_OCCURRED, err
             ), resp_output
 
         if status_code:
             return action_result.set_status(
-                phantom.APP_ERROR, MSSCCM_EXCEPTION_OCCURRED, resp_err
+                phantom.APP_ERROR, consts.MSSCCM_EXCEPTION_OCCURRED, resp_err
             ), resp_output
 
         return action_result.set_status(phantom.APP_SUCCESS), resp_output
@@ -172,11 +174,13 @@ class MicrosoftsccmConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Required values can be accessed directly
-        software_patch_name = self._quote_powershell_literal(param[MSSCCM_PARAM_PATCH_NAME])
-        device_group_name = self._quote_powershell_literal(param[MSSCCM_PARAM_DEVICE_GROUP_NAME])
+        software_patch_name = self._quote_powershell_literal(param[consts.MSSCCM_PARAM_PATCH_NAME])
+        device_group_name = self._quote_powershell_literal(
+            param[consts.MSSCCM_PARAM_DEVICE_GROUP_NAME]
+        )
 
         # Execute Command
-        command = MSSCCM_DEPLOY_SOFTWARE_PATCHES.format(
+        command = consts.MSSCCM_DEPLOY_SOFTWARE_PATCHES.format(
             name=software_patch_name, device_group_name=device_group_name
         )
         status, _ = self._execute_ps_command(
@@ -224,7 +228,7 @@ class MicrosoftsccmConnector(BaseConnector):
 
         # Execute Command
         status, response = self._execute_ps_command(
-            action_result, MSSCCM_GET_SOFTWARE_PATCHES.format(q='\\"')
+            action_result, consts.MSSCCM_GET_SOFTWARE_PATCHES.format(q='\\"')
         )
 
         # Something went wrong
@@ -240,8 +244,8 @@ class MicrosoftsccmConnector(BaseConnector):
                 for item in response:
                     action_result.add_data(item)
         except Exception as e:
-            self.debug_print(MSSCCM_JSON_FORMAT_ERROR)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_JSON_FORMAT_ERROR, e)
+            self.debug_print(consts.MSSCCM_JSON_FORMAT_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.MSSCCM_JSON_FORMAT_ERROR, e)
 
         # Update summary
         summary = action_result.update_summary({})
@@ -263,7 +267,7 @@ class MicrosoftsccmConnector(BaseConnector):
 
         # Execute Command
         status, response = self._execute_ps_command(
-            action_result, MSSCCM_GET_DEVICE_GROUPS.format(q='\\"')
+            action_result, consts.MSSCCM_GET_DEVICE_GROUPS.format(q='\\"')
         )
 
         # Something went wrong
@@ -279,8 +283,8 @@ class MicrosoftsccmConnector(BaseConnector):
                 for item in response:
                     action_result.add_data(item)
         except Exception as e:
-            self.debug_print(MSSCCM_JSON_FORMAT_ERROR)
-            return action_result.set_status(phantom.APP_ERROR, MSSCCM_JSON_FORMAT_ERROR, e)
+            self.debug_print(consts.MSSCCM_JSON_FORMAT_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.MSSCCM_JSON_FORMAT_ERROR, e)
 
         # Update summary
         summary = action_result.update_summary({})
@@ -321,20 +325,24 @@ class MicrosoftsccmConnector(BaseConnector):
         config = self.get_config()
 
         # Required config parameter
-        self._server_url = config[MSSCCM_CONFIG_SERVER_URL]
-        self._username = config[MSSCCM_CONFIG_USERNAME]
+        self._server_url = config[consts.MSSCCM_CONFIG_SERVER_URL]
+        self._username = config[consts.MSSCCM_CONFIG_USERNAME]
 
         # Optional config parameter
-        self._password = config.get(MSSCCM_CONFIG_PASSWORD)
-        self._verify_server_cert = config.get(MSSCCM_CONFIG_VERIFY_SSL, True)
+        self._password = config.get(consts.MSSCCM_CONFIG_PASSWORD)
+        self._verify_server_cert = config.get(consts.MSSCCM_CONFIG_VERIFY_SSL, True)
         if not self._verify_server_cert:
             self.debug_print(
                 "WARNING: TLS server certificate verification is disabled for this asset."
             )
-        self._auth_type = config.get(MSSCCM_CONFIG_AUTH_METHOD, MSSCCM_DEFAULT_AUTH_METHOD)
-        self._cert_pem_path = config.get(MSSCCM_CONFIG_CERT_PEM)
-        self._cert_key_pem_path = config.get(MSSCCM_CONFIG_CERT_KEY_PEM)
-        self._cert_ca_trust_path = config.get(MSSCCM_CONFIG_CA_TRUST, MSSCCM_DEFAULT_TRUST_CA)
+        self._auth_type = config.get(
+            consts.MSSCCM_CONFIG_AUTH_METHOD, consts.MSSCCM_DEFAULT_AUTH_METHOD
+        )
+        self._cert_pem_path = config.get(consts.MSSCCM_CONFIG_CERT_PEM)
+        self._cert_key_pem_path = config.get(consts.MSSCCM_CONFIG_CERT_KEY_PEM)
+        self._cert_ca_trust_path = config.get(
+            consts.MSSCCM_CONFIG_CA_TRUST, consts.MSSCCM_DEFAULT_TRUST_CA
+        )
 
         return phantom.APP_SUCCESS
 
