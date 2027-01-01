@@ -1,4 +1,4 @@
-# File: microsoftsccm_consts.py
+# This source file is microsoftsccm_consts.py.
 #
 # Copyright (c) 2017-2026 Splunk Inc.
 #
